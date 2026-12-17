@@ -90,7 +90,7 @@ spec = do
                             IdTok (SrcLoc 1 9) "x", WhiteSpace (SrcLoc 1 10) ' ', 
                             EqSign (SrcLoc 1 11), WhiteSpace (SrcLoc 1 12) ' ', IdTok (SrcLoc 1 13) "x", WhiteSpace (SrcLoc 1 14) ' ', 
                             PlusSign (SrcLoc 1 15), WhiteSpace (SrcLoc 1 16) ' ', IntTok (SrcLoc 1 17) 1, SemiColon (SrcLoc 1 18) ]
-                expected = [ Assign (Var "y") (ConstExp (IntConst 1)), Assign (Var "x") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))]
+                expected = Prog [] [ Assign (Var "y") (ConstExp (IntConst 1)), Assign (Var "x") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))]
                 penv = PEnv input 
             in case run parser penv of 
                 { Consumed (Ok (stmts, penv)) | done penv -> stmts `shouldBe` expected
@@ -118,7 +118,7 @@ spec = do
                     WhiteSpace (SrcLoc 8 1) '\n', RBrace (SrcLoc 8 2), 
                     WhiteSpace (SrcLoc 9 1) '\n', RetKW (SrcLoc 9 7), WhiteSpace (SrcLoc 9 8) ' ', IdTok (SrcLoc 9 9) "s", SemiColon (SrcLoc 9 10), 
                     WhiteSpace (SrcLoc 10 1) '\n', WhiteSpace (SrcLoc 10 2) ' ', WhiteSpace (SrcLoc 10 3) ' ', WhiteSpace (SrcLoc 10 4) ' ', WhiteSpace (SrcLoc 10 5) ' ', WhiteSpace (SrcLoc 10 6) ' ', WhiteSpace (SrcLoc 10 7) ' ', WhiteSpace (SrcLoc 10 8) ' ', WhiteSpace (SrcLoc 10 9) ' ']
-                expected = [
+                expected = Prog [] [
                     Assign (Var "x") (VarExp (Var "input")), 
                     Assign (Var "s") (ConstExp (IntConst 0)), 
                     Assign (Var "c") (ConstExp (IntConst 0)), 
@@ -135,3 +135,33 @@ spec = do
                 ; Empty (Ok (exp, penv))                  -> expectationFailure "parsing failed, no token has been consumed."
                 ; Empty (Failed err)                      -> expectationFailure err
                 } 
+        {-
+        func plus1 (x:int) int {
+            y = x + 1;
+            return y;
+        }
+        z = plus1(0);
+        return z;
+        -}
+        it "parser: parsing func plus1 (x:int) int { y = x + 1; return y; } z = plus1(0); return z;" $
+            let src = "func plus1 (x:int) int {\n    y = x + 1;\n    return y;\n}\nz = plus1(0);\nreturn z;"
+                expected = Prog 
+                    [ FuncDecl (Var "plus1") (Var "x") IntTy IntTy
+                        [ Assign (Var "y") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))
+                        , Ret (Var "y") ] ]
+                    [ Assign (Var "z") (CallExp (Var "plus1") (ConstExp (IntConst 0)))
+                    , Ret (Var "z") ]
+                toks = case run Lang.Simp.Syntax.Lexer.lex (Lang.Simp.Syntax.Lexer.LEnv src 1 1) of
+                    { Consumed (Ok (toks, _)) -> toks
+                    ; Empty (Ok (toks, _))    -> toks
+                    ; Consumed (Failed err)   -> error err
+                    ; Empty (Failed err)      -> error err
+                    }
+                penv = PEnv toks
+            in case run parser penv of 
+                { Consumed (Ok (prog, penv)) | done penv -> prog `shouldBe` expected
+                                             | otherwise -> expectationFailure "parsing failed, the remaining token stream is not empty."
+                ; Consumed (Failed err)                  -> expectationFailure err
+                ; Empty (Ok (prog, penv))                -> expectationFailure "parsing failed, no token has been consumed."
+                ; Empty (Failed err)                     -> expectationFailure err
+                }

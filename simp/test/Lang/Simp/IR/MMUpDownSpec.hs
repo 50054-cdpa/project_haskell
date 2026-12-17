@@ -99,3 +99,35 @@ spec = do
             in case runState (cogen input) st of
                 { (instrs, st) -> instrs `shouldBe` expected
                 }
+
+        {-
+        // SIMP1 (the notes, Memory Management)
+        func plus1 (x:int) int {
+            y = x + 1;
+            return y;
+        }
+        z = plus1(0);
+        return z;
+        -}
+
+        it "test up-down: func plus1 (x:int) int { y = x + 1; return y; } z = plus1(0); return z" $
+            let st = StateInfo 1 "var" 1
+                plus1 = FuncDecl (Var "plus1") (Var "x") IntTy IntTy
+                            [ Assign (Var "y") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))
+                            , Ret (Var "y") ]
+                stmt1 = Assign (Var "z") (CallExp (Var "plus1") (ConstExp (IntConst 0)))
+                stmt2 = Ret (Var "z")
+                input = Prog [plus1] [stmt1, stmt2]
+                expected = [
+                    (1,IBegin (AVar "plus1") (AVar "x")),
+                    (2,IPlus (Temp (AVar "var_1")) (Temp (AVar "x")) (IntLit 1)),
+                    (3,IMove (Temp (AVar "y")) (Temp (AVar "var_1"))),
+                    (4,IMove (Regstr "_r_ret") (Temp (AVar "y"))),
+                    (5,IRet),
+                    (6,ICall (Temp (AVar "var_2")) (AVar "plus1") (IntLit 0)),
+                    (7,IMove (Temp (AVar "z")) (Temp (AVar "var_2"))),
+                    (8,IMove (Regstr "_r_ret") (Temp (AVar "z"))),
+                    (9,IRet)]
+            in case runState (cogen input) st of
+                { (instrs, st) -> instrs `shouldBe` expected
+                }

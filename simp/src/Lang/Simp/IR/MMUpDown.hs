@@ -43,6 +43,16 @@ cogenExp (DEqual e1 e2) = undefined -- fixme
 cogenExp (LThan e1 e2)  = undefined -- fixme
 -- Lab 1 Task 2.1 end
 
+{-
+GE(E) |- (up_e, down_e)
+t is a fresh var, L is a fresh label
+------------------------------------------------------------- (m2App)
+GE(f(E)) |- (t, down_e ++ [L: t <- call f up_e])
+-}
+-- Lab 4 Task 3.3
+cogenExp (CallExp (Var f) e) = undefined -- TODO
+-- Lab 4 Task 3.3 end
+
 
 class Cogen t where 
     cogen :: t -> State StateInfo [LabeledInstr]
@@ -58,6 +68,27 @@ instance Cogen t => Cogen [t] where
     cogen ts = do 
         x <- mapM cogen ts 
         return (concat x)
+
+{-
+    L is a fresh label
+    G(S) |- lis
+    ------------------------------------------------------------------ (m2FuncDecl)
+    G(func f (x:T1) T2 {S}) |- [L: begin f x] ++ lis
+
+    G(D*) |- lis1      G(S*) |- lis2
+    --------------------------------------------------------------- (Prog)
+    G(D*; S*) |- lis1 ++ lis2
+    The declarations are generated before the main statements so that the 
+    begin instructions of the functions get smaller labels than the call 
+    sites in the main program.
+-}
+-- Lab 4 Task 3.2
+instance Cogen FuncDecl where 
+    cogen fd = undefined -- TODO
+
+instance Cogen Program where 
+    cogen p = undefined -- TODO
+-- Lab 4 Task 3.2 end
 
 
 instance Cogen Stmt where 

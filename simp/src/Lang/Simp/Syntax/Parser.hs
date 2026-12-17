@@ -39,8 +39,41 @@ instance ParserEnv PEnv LToken where
 
 
 -- | The function `parser` is the top level parsing function; 
-parser :: Parser PEnv [Stmt]
-parser = pStmts 
+-- P ::= D*; S*
+-- Lab 4 Task 1.3
+parser :: Parser PEnv Program
+parser = pProgram
+
+-- | The function `pProgram` parses a sequence of function declarations 
+-- followed by the main statements.
+pProgram :: Parser PEnv Program
+pProgram = do 
+    decls <- pDeclss
+    stmts <- pStmts
+    return (Prog decls stmts)
+
+-- | The function `pDeclss` parses zero or more function declarations 
+-- separated by some spaces. The `attempt` backtracks a partially parsed 
+-- declaration so that parsing stops cleanly when the main statements begin.
+pDeclss :: Parser PEnv [FuncDecl]
+pDeclss = many (attempt pOne) 
+    where 
+        pOne = do 
+        { pSpaces
+        ; d <- pFuncDecl
+        ; pSpaces
+        ; return d
+        }
+
+-- | The function `pFuncDecl` parses one function declaration 
+-- func f (x:T1) T2 {S}
+pFuncDecl :: Parser PEnv FuncDecl
+pFuncDecl = undefined -- TODO
+
+-- | The function `pType` parses a type annotation, int or bool 
+pType :: Parser PEnv Type
+pType = choice pIntTyKW pBoolTyKW
+-- Lab 4 Task 1.3 end
 
 -- | The function `pStmts` parses zero or more statements separated by some spaces.
 pStmts :: Parser PEnv [Stmt]
@@ -142,6 +175,27 @@ pSpaces = undefined -- fixme
 pExp :: Parser PEnv Exp 
 pExp = undefined -- fixme
 -- Lab 1 Task 1.2 end 
+
+{-
+    F ::= X | C | (E) | f(E)
+-}
+-- Lab 4 Task 1.3
+-- | The function `pAppExp` parses a function application expression f(E).
+-- Add it to the alternatives of your expression parser **before** the 
+-- variable alternative, guarded by `attempt`: after consuming the function 
+-- name, if no `(` follows, the parse of the application must backtrack so 
+-- that the name can still be parsed as a variable. Without `attempt` an 
+-- expression such as `x = y;` fails the whole parse: `catchError` (used 
+-- by `choice`) does not backtrack once tokens have been consumed.
+pAppExp :: Parser PEnv Exp
+pAppExp = attempt $ do 
+    f <- pVar
+    pSpaces 
+    pLParen
+    e <- pExp 
+    pRParen
+    return (CallExp f e)
+-- Lab 4 Task 1.3 end
 
 
 pPlus :: Parser PEnv LToken
@@ -301,3 +355,21 @@ pSemiColon = sat (\tok -> case tok of
     { SemiColon src -> True 
     ; _ -> False 
     }) "expecting a ; but none is found."
+
+-- Lab 4 Task 1.3
+-- | The functions `pFuncKW`, `pIntTyKW`, `pBoolTyKW` and `pColon` parse 
+-- the new keyword and symbol tokens, following the pattern of the existing 
+-- token parsers, e.g. `pRetKW` and `pSemiColon`. `pIntTyKW` and 
+-- `pBoolTyKW` return the corresponding Type value.
+pFuncKW :: Parser PEnv LToken
+pFuncKW = undefined -- TODO
+
+pIntTyKW :: Parser PEnv Type
+pIntTyKW = undefined -- TODO
+
+pBoolTyKW :: Parser PEnv Type
+pBoolTyKW = undefined -- TODO
+
+pColon :: Parser PEnv LToken
+pColon = undefined -- TODO
+-- Lab 4 Task 1.3 end

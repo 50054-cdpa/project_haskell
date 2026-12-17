@@ -23,6 +23,27 @@ instance Cogen t => Cogen [t] where
         x <- mapM cogen ts 
         return (concat x)
 
+{-
+    L is a fresh label
+    G(S) |- lis
+    ------------------------------------------------------------------ (m2FuncDecl)
+    G(func f (x:T1) T2 {S}) |- [L: begin f x] ++ lis
+
+    G(D*) |- lis1      G(S*) |- lis2
+    --------------------------------------------------------------- (Prog)
+    G(D*; S*) |- lis1 ++ lis2
+    The declarations are generated before the main statements so that the 
+    begin instructions of the functions get smaller labels than the call 
+    sites in the main program.
+-}
+-- Lab 4 Task 3.2
+instance Cogen FuncDecl where 
+    cogen fd = undefined -- TODO
+
+instance Cogen Program where 
+    cogen p = undefined -- TODO
+-- Lab 4 Task 3.2 end
+
 instance Cogen Stmt where 
     cogen stmt = case stmt of 
 {-
@@ -197,6 +218,15 @@ cogenExp x (LThan e1 e2) = do
     ; lbl <- newLabel
     ; return $ l1++l2++[(lbl, ILThan x t1 t2)]
     }
+{-
+    G(t)(E) |- instrs, t is a fresh var
+    L is a fresh label
+    ---------------------------------------------------------------- (m2App)
+    G(X)(f(E)) |- instrs ++ [L: X <- call f t]
+-}
+-- Lab 4 Task 3.3
+cogenExp x (CallExp (Var f) e) = undefined -- TODO
+-- Lab 4 Task 3.3 end
 
 
 

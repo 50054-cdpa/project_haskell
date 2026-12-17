@@ -1,0 +1,6 @@
+func fact (n:int) int {
+    if (n < 2) { r = 1; } else { m = fact(n - 1); r = n * m; }
+    return r;
+}
+y = fact(5);
+return y;

@@ -16,7 +16,7 @@ spec = do
                 delta = DM.fromList [(s, IntConst 3), (c, IntConst 1)]
                 exp1 = Plus (VarExp c) (VarExp s)
                 expected = Right (IntConst 4)
-            in evalExp delta exp1 `shouldBe` expected
+            in evalExp DM.empty [delta] exp1 `shouldBe` expected
 
         it "evalExp: c < (s * 2)" $
             let s = Var "s"
@@ -24,7 +24,7 @@ spec = do
                 delta = DM.fromList [(s, IntConst 3), (c, IntConst 1)]
                 exp1 = LThan (VarExp c) (Mult (VarExp s) (ConstExp (IntConst 2)))
                 expected = Right (BoolConst True)
-            in evalExp delta exp1 `shouldBe` expected
+            in evalExp DM.empty [delta] exp1 `shouldBe` expected
 
 
         {-
@@ -63,7 +63,7 @@ spec = do
                     ],
                     Ret(s)]
                 expected = Right (IntConst 5)
-                result = interpret stmts 4
+                result = interpret (Prog [] stmts) 4
             in result `shouldBe` expected
 
         {-
@@ -87,7 +87,7 @@ spec = do
                     ],
                     Ret (Var "s")]
                 expected = Right (IntConst 3)
-                result = interpret stmts 3
+                result = interpret (Prog [] stmts) 3
             in result `shouldBe` expected
 
 
@@ -141,5 +141,47 @@ spec = do
                         Assign i (Plus (VarExp i) (ConstExp (IntConst 1)))],
                     Ret r]
                 expected = Right (IntConst 7)
-                result = interpret stmts 4
+                result = interpret (Prog [] stmts) 4
+            in result `shouldBe` expected
+
+        {-
+        // SIMP1 (the notes, Memory Management)
+        func plus1 (x:int) int {
+            y = x + 1;
+            return y;
+        }
+        z = plus1(0);
+        return z;
+        -}
+
+        it "SimpInt: SIMP1 z = plus1(0); return z" $
+            let plus1   = FuncDecl (Var "plus1") (Var "x") IntTy IntTy
+                            [ Assign (Var "y") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))
+                            , Ret (Var "y") ]
+                stmts   = [ Assign (Var "z") (CallExp (Var "plus1") (ConstExp (IntConst 0)))
+                          , Ret (Var "z") ]
+                expected = Right (IntConst 1)
+                result   = interpret (Prog [plus1] stmts) 0
+            in result `shouldBe` expected
+
+        {-
+        func fact (n:int) int {
+            if n < 2 { r = 1; } else { m = fact(n - 1); r = n * m; }
+            return r;
+        }
+        y = fact(5);
+        return y;
+        -}
+
+        it "SimpInt: recursive fact(5)" $
+            let fact    = FuncDecl (Var "fact") (Var "n") IntTy IntTy
+                            [ If (LThan (VarExp (Var "n")) (ConstExp (IntConst 2)))
+                                [ Assign (Var "r") (ConstExp (IntConst 1)) ]
+                                [ Assign (Var "m") (CallExp (Var "fact") (Minus (VarExp (Var "n")) (ConstExp (IntConst 1))))
+                                , Assign (Var "r") (Mult (VarExp (Var "n")) (VarExp (Var "m"))) ],
+                              Ret (Var "r") ]
+                stmts   = [ Assign (Var "y") (CallExp (Var "fact") (ConstExp (IntConst 5)))
+                          , Ret (Var "y") ]
+                expected = Right (IntConst 120)
+                result   = interpret (Prog [fact] stmts) 0
             in result `shouldBe` expected

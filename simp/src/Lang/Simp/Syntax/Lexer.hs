@@ -53,6 +53,8 @@ data LToken = EqSign SrcLoc  -- ^ =
     | LParen SrcLoc          -- ^ (
     | RParen SrcLoc          -- ^ ) 
     | SemiColon SrcLoc       -- ^ ; 
+    -- Lab 4 Task 1.2
+    | Colon SrcLoc           -- ^ :
 
     | RetKW SrcLoc           -- ^ return 
     | IfKW SrcLoc            -- ^ if 
@@ -61,6 +63,10 @@ data LToken = EqSign SrcLoc  -- ^ =
     | NopKW SrcLoc           -- ^ nop
     | TrueKW SrcLoc          -- ^ true
     | FalseKW SrcLoc         -- ^ false
+    | FuncKW SrcLoc          -- ^ func
+    | IntTyKW SrcLoc         -- ^ int (type keyword)
+    | BoolTyKW SrcLoc        -- ^ bool (type keyword)
+    -- Lab 4 Task 1.2 end
 
     | IdTok SrcLoc Id        -- ^ an identifier
     | IntTok SrcLoc Int      -- ^ an integer
@@ -82,6 +88,8 @@ srcLoc (RBrace s) = s
 srcLoc (LParen s) = s
 srcLoc (RParen s) = s
 srcLoc (SemiColon s) = s
+-- Lab 4 Task 1.2
+srcLoc (Colon s) = s
 srcLoc (RetKW s) = s
 srcLoc (IfKW s) = s
 srcLoc (ElseKW s) = s
@@ -89,6 +97,10 @@ srcLoc (WhileKW s) = s
 srcLoc (NopKW s) = s
 srcLoc (TrueKW s) = s
 srcLoc (FalseKW s) = s
+srcLoc (FuncKW s) = s
+srcLoc (IntTyKW s) = s
+srcLoc (BoolTyKW s) = s
+-- Lab 4 Task 1.2 end
 srcLoc (IdTok s _) = s
 srcLoc (IntTok s _) = s
 srcLoc (WhiteSpace s _) = s
@@ -196,6 +208,16 @@ lSemiColon = do
     ; return (SemiColon (SrcLoc ln cl))
     }
 
+-- Lab 4 Task 1.2
+lColon :: Parser LEnv LToken
+lColon = do
+    { c <- sat (':' ==) "expecting a ':'"
+    ; ln <- get getLine
+    ; cl <- get getCol
+    ; return (Colon (SrcLoc ln cl))
+    }
+-- Lab 4 Task 1.2 end
+
 -- | The `string` function lexes the given string 
 string :: String -> Error -> Parser LEnv String
 string str errMsg  = Parser (\env ->
@@ -281,6 +303,20 @@ lFalseKW = do
     ; return (FalseKW (SrcLoc ln cl))
     }
 
+-- Lab 4 Task 1.2
+-- | The `lFuncKW` function lexes a `func` keyword, following the 
+-- pattern of the existing keyword lexers, e.g. `lRetKW` 
+lFuncKW :: Parser LEnv LToken
+lFuncKW = undefined -- TODO
+
+-- | The `lIntTyKW` function lexes an `int` type keyword, 
+-- the `lBoolTyKW` function lexes a `bool` type keyword 
+lIntTyKW  :: Parser LEnv LToken
+lIntTyKW  = undefined -- TODO
+lBoolTyKW :: Parser LEnv LToken
+lBoolTyKW = undefined -- TODO
+-- Lab 4 Task 1.2 end
+
 
 
 -- | The `lIntTok` function lexes an integer 
@@ -328,6 +364,14 @@ lexOne = choices
     , lLParen
     , lRParen
     , lSemiColon
+    -- Lab 4 Task 1.2
+    -- register lColon here, and register the keyword lexers lFuncKW, 
+    -- lIntTyKW and lBoolTyKW with `attempt` **before** lIdTok: attempt 
+    -- backtracks the characters consumed by a partially matched keyword, 
+    -- so func/int/bool are lexed as keywords while identifiers that 
+    -- merely start with them are still lexed as identifiers. 
+    -- catchError (used by choice) does not backtrack.
+    -- Lab 4 Task 1.2 end
     , attempt lRetKW
     , attempt lIfKW 
     , attempt lElseKW 

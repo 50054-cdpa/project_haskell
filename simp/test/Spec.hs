@@ -13,6 +13,7 @@ import qualified Lang.Simp.IR.SSASpec as SSASpec
 import qualified Lang.Simp.Semantics.TypeInfSpec as TypeInfSpec 
 import qualified Lang.Simp.Semantics.SignAnalysisSpec as SignAnalysisSpec 
 import qualified Lang.Simp.Semantics.LivenessAnalysisSpec as LivenessAnalysisSpec 
+import qualified Lang.Simp.Backend.WasmSpec as WasmSpec
 import qualified Lang.Simp.Interpreter.PAIntSpec as PAIntSpec
 import qualified Lang.Simp.Interpreter.SimpIntSpec as SimpIntSpec
 
@@ -31,6 +32,7 @@ spec = do
     describe "Lang.Simp.Semantics.TypeInfSpec" TypeInfSpec.spec 
     describe "Lang.Simp.Semantics.SignAnalysisSpec" SignAnalysisSpec.spec 
     describe "Lang.Simp.Semantics.LivenessAnalysisSpec" LivenessAnalysisSpec.spec 
+    describe "Lang.Simp.Backend.WasmSpec" WasmSpec.spec
     describe "Lang.Simp.Interpreter.PAIntSpec" PAIntSpec.spec 
     describe "Lang.Simp.Interpreter.SimpIntSpec" SimpIntSpec.spec 
 

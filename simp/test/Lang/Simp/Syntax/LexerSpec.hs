@@ -77,3 +77,20 @@ spec = do
                                           | otherwise    -> expectationFailure "lexing failed, no token is lexed, the remaining token stream is not empty."
                 ; Empty (Failed err)                     -> expectationFailure err
                 } 
+
+        it "lexing func foo (v:int) bool;" $
+            let src = "func foo (v:int) bool;"
+                expected = [ FuncKW (SrcLoc 1 5), WhiteSpace (SrcLoc 1 6) ' ', 
+                    IdTok (SrcLoc 1 9) "foo", WhiteSpace (SrcLoc 1 10) ' ', LParen (SrcLoc 1 11), 
+                    IdTok (SrcLoc 1 12) "v", Colon (SrcLoc 1 13), IntTyKW (SrcLoc 1 16), 
+                    RParen (SrcLoc 1 17), WhiteSpace (SrcLoc 1 18) ' ', BoolTyKW (SrcLoc 1 22), 
+                    SemiColon (SrcLoc 1 23) ]
+                lenv = LEnv src 1 1
+            in case run lex lenv of 
+                { Consumed (Ok (toks, lenv)) | eof lenv  -> toks `shouldBe` expected 
+                                             | otherwise -> expectationFailure "lexing failed, the remaining token stream is not empty."
+                ; Consumed (Failed err)                  -> expectationFailure err
+                ; Empty (Ok (toks, lenv)) | eof lenv     -> toks `shouldBe` expected
+                                          | otherwise    -> expectationFailure "lexing failed, no token is lexed, the remaining token stream is not empty."
+                ; Empty (Failed err)                     -> expectationFailure err
+                }

@@ -108,28 +108,55 @@ Operattional Semantics   (\Delta, S , wis, B) --> (\Delta', S', wis', B')
 
 
 
+-- Lab 4 Task 6.1
 {-
-PA to Wasm conversion 
+PA to Wasm conversion for the extended PA (with begin/call). 
 
+Each PA function block `l: begin f d; ...; l': ret` is converted to a Wasm 
+function of signature (i32) -> i32; the function blocks are forward declared 
+(Language.Wasm.Builder declare) so that calls, including recursive ones, 
+can refer to their indices; the main program is converted to the exported 
+Wasm function.
+
+(wCall)     
+    M |-_{src} s => wis      W(f) = f_idx
+    ------------------------------------------------------
+    M |- l: t <- call f s; lis => [ M(t) = call f_idx (wis) ] + wis'
 -}
 
--- | M is an environment mapping PA variable names to Wasm local variables
-type M = DM.Map String (Loc I32)
+-- | VarEnv M_v maps PA temp variable names to Wasm local variables
+type VarEnv = DM.Map String (Loc I32)
 
+-- | FnEnv M_f maps PA function names to Wasm function references
+type FnEnv = DM.Map String (Fn (Proxy I32))
 
--- | Generate the M environment and generate the variable declarations
-generateMEnv :: [LabeledInstr] -> GenFun M 
-generateMEnv lis = 
-    let vars = Prelude.concatMap (\(l, i) -> allVars i) lis 
-    in foldM go DM.empty vars 
-    where 
-        go :: M -> String -> GenFun M
-        go m "input" = do 
-            t <- param i32 
-            return (DM.insert "input" t m)
-        go m var     = do 
-            t <- local i32
-            return (DM.insert var t m)
+-- | M is the code generation environment, a pair of a variable 
+-- environment and a function environment
+type M = (VarEnv, FnEnv)
+
+-- | A PA function block: (function name, formal argument, the labeled 
+-- instructions from begin to ret, both inclusive)
+type FunBlock = (String, String, [LabeledInstr])
+
+-- | Split a PA program into its function blocks and the remaining 
+-- (main) program.
+splitFunBlocks :: [LabeledInstr] -> ([FunBlock], [LabeledInstr])
+splitFunBlocks = undefined -- TODO
+
+-- | collect the instructions of a function block, the block ends with 
+-- (and includes) the first ret instruction.
+collectFunBlock :: [LabeledInstr] -> [LabeledInstr] -> ([LabeledInstr], [LabeledInstr])
+collectFunBlock = undefined -- TODO
+-- Lab 4 Task 6.1 end
+
+-- Lab 4 Task 6.2
+-- | Generate the M environment and generate the variable declarations.
+-- entryParam is bound to the (single) i32 parameter of the Wasm function: 
+-- "input" for the main program, the formal argument for a function block; 
+-- the other names of the block become local variables.
+generateMEnv :: String -> FnEnv -> [LabeledInstr] -> GenFun M
+generateMEnv entryParam fnEnv lis = undefined -- TODO
+-- Lab 4 Task 6.2 end
 
 
             
@@ -371,6 +398,23 @@ convertInstr m (li:lis) = case li of
     (l, IGoto _) -> do 
         convertInstr m lis
     
+    {-
+             M |- lis => wis
+    (wBegin) ------------------------------------------
+            M |- l: begin f d; lis => wis 
+    the begin instruction is structural, the function block is compiled 
+    as a separate Wasm function, hence it is skipped here.
+    -}
+    -- Lab 4 Task 6.3
+    (l, IBegin _ _) -> undefined -- TODO
+
+    {-
+            M |-_{src} s => wis     W(f) = f_idx
+    (wCall) -------------------------------------------
+            M |- l: t <- call f s; lis => [ M(t) = call f_idx wis ] + wis'
+    -}
+    (l, ICall t (AVar f) s) -> undefined -- TODO
+    -- Lab 4 Task 6.3 end
 
 -- | split the list of ordered labeled instruction by label.
 --  first of the result pair contains those with labels < lbl 
@@ -390,26 +434,30 @@ splitAtLbl lbl = Prelude.span (\(l,i) -> l /= lbl)
 convertSrcOpr ::  M -> Opr -> GenFun (Proxy I32)
 --  M |-_{src} c => const c 
 convertSrcOpr m (IntLit c) = i32c c
---  M |-_{src} t => get M(t)
-convertSrcOpr m (Temp (AVar n)) = produce (m DM.! n)
+--  M |-_{src} t => get M_v(t)
+convertSrcOpr (vars, _) (Temp (AVar n)) = produce (vars DM.! n)
 convertSrcOpr m (Regstr n) = error $ "convertSrcOpr failed: register " ++ n ++ " should not appear as an operands in Pseudo Assembly."
 
 
 -- | convert a destination PA operand into a Wasm local variable 
--- | M(t)
+-- | M_v(t)
 convertDstOpr :: M -> Opr -> Loc I32
-convertDstOpr m (Temp (AVar t)) = m DM.! t
+convertDstOpr (vars, _) (Temp (AVar t)) = vars DM.! t
 convertDstOpr m (Regstr n) = error $ "convertDstOpr failed: register " ++ n ++ " should not appear as an operands in Pseudo Assembly."
 
 
 
+-- Lab 4 Task 6.4
+-- | Assemble the module: split the PA program into its function blocks 
+-- and the main program; forward declare a Wasm function of signature 
+-- (i32) -> i32 for every block with `declare i32 [I32]`, so that calls, 
+-- including recursive ones, can refer to the handle; compile the main 
+-- program as the exported function; then `implement` the body of each 
+-- declared function.
 convertMod :: String -> [LabeledInstr] -> Module 
 convertMod funcName lis = genMod $ do 
-    wasmFunc <- fun i32 $ do
-        m <- generateMEnv lis
-        convertInstr m lis
-    export (DTL.pack funcName) wasmFunc
-    return ()
+    undefined -- TODO
+-- Lab 4 Task 6.4 end
 
 
 saveMod :: String -> Module ->  IO ()

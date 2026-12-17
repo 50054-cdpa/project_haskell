@@ -149,3 +149,31 @@ spec = do
                 expected = Right 7
                 result = interpret pa 4
             in result `shouldBe` expected
+
+        {-
+        // PA1 (the notes, Memory Management)
+        1: begin plus1 x
+        2: y <- x + 1
+        3: rret <- y
+        4: ret
+        5: z <- call plus1 0
+        6: rret <- z
+        7: ret
+        -}
+
+        it "PAInt: PA1 with function call" $
+            let x     = Temp (AVar "x")
+                y     = Temp (AVar "y")
+                z     = Temp (AVar "z")
+                r_ret = Regstr "_r_ret"
+                pa = [
+                        (1, IBegin (AVar "plus1") (AVar "x")),
+                        (2, IPlus y x (IntLit 1)),
+                        (3, IMove r_ret y),
+                        (4, IRet),
+                        (5, ICall z (AVar "plus1") (IntLit 0)),
+                        (6, IMove r_ret z),
+                        (7, IRet)]
+                expected = Right 1
+                result = interpret pa 0
+            in result `shouldBe` expected

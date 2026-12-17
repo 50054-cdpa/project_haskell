@@ -91,6 +91,7 @@ test-suite simp-test
                       Lang.Simp.IR.CFGSpec
                       Lang.Simp.IR.DFSpec
                       Lang.Simp.IR.SSASpec
+                      Lang.Simp.Backend.WasmSpec
                       Lang.Simp.Semantics.TypeInfSpec
                       Lang.Simp.Semantics.SignAnalysisSpec
                       Lang.Simp.Semantics.LivenessAnalysisSpec

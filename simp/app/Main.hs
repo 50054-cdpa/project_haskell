@@ -8,7 +8,7 @@ import Lang.Simp.Syntax.Parsec
       Result(Failed, Ok),
       Error,
       Progress(Empty, Consumed) )
-import Lang.Simp.Syntax.AST ( Stmt, Const (..) )
+import Lang.Simp.Syntax.AST ( Program, Const (..) )
 import Lang.Simp.IR.MMUpDown ( Cogen(cogen) )
 import Lang.Simp.IR.PseudoAssembly ( LabeledInstr )
 import Lang.Simp.IR.Util ( StateInfo(StateInfo) )
@@ -31,9 +31,9 @@ main = do
             let intResult = do
                 { input <- parseInputFromCmdLine inputStr
                 ; toks  <- lexer src
-                ; stmts <- parser toks
-                ; tyEnv <- typeInf stmts
-                ; interpret stmts input
+                ; prog  <- parser toks
+                ; tyEnv <- typeInf prog
+                ; interpret prog input
                 }
             case intResult of
             { Left err -> putStrLn err
@@ -45,14 +45,14 @@ main = do
             src <- readFile srcFile
             let infResult = do
                 { toks  <- lexer src
-                ; stmts <- parser toks
-                ; tyEnv <- typeInf stmts
-                ; return stmts 
+                ; prog  <- parser toks
+                ; tyEnv <- typeInf prog
+                ; return prog 
                 }
             case infResult of
             { Left err -> putStrLn err
-            ; Right stmts ->
-                let pa = irGen stmts
+            ; Right prog ->
+                let pa = irGen prog
                     wasmMod = codeGen mainFuncName pa
                 in saveMod wasmFile wasmMod
             }
@@ -79,7 +79,7 @@ lexer src =
         ; Empty (Failed err)    -> Left err
         }
 
-parser :: [Lexer.LToken] -> Either Error [Stmt]
+parser :: [Lexer.LToken] -> Either Error Program
 parser toks =
     let penv = Parser.PEnv toks
     in case run Parser.parser penv of
@@ -95,10 +95,10 @@ parser toks =
 
 
 
-irGen :: [Stmt] -> [LabeledInstr]
-irGen stmts =
+irGen :: Program -> [LabeledInstr]
+irGen prog =
     let st = StateInfo 1 "var" 1
-    in case runState (cogen stmts) st of
+    in case runState (cogen prog) st of
         (instrs, st) -> instrs
 
 

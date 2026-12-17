@@ -74,7 +74,7 @@ spec = do
                         ],
                         Ret (Var "s")]
                 expected = Right $ DM.fromList [(Var "c", IntTy), (Var "x", IntTy), (Var "input", IntTy), (Var "s", IntTy)]
-            in typeInf stmts `shouldBe` expected  
+            in typeInf (Prog [] stmts) `shouldBe` expected  
 
 
 
@@ -99,7 +99,7 @@ spec = do
                     ],
                     Ret(s)]
                 expected = Right $ DM.fromList [ (Var "f", IntTy), (Var "input", IntTy), (Var "x", IntTy), (Var "s", IntTy), (Var "c", IntTy), (Var "t", IntTy)]
-            in typeInf stmts `shouldBe` expected  
+            in typeInf (Prog [] stmts) `shouldBe` expected  
 
         {-
             x = input;          // (α_x, α_input)      
@@ -119,7 +119,7 @@ spec = do
                                 Assign y (Plus (VarExp y) (ConstExp (IntConst 1)))
                             ],
                             Ret y]
-            in typeInf p `shouldSatisfy` (\r -> case r of
+            in typeInf (Prog [] p) `shouldSatisfy` (\r -> case r of
                 Left err -> True
                 Right _  -> False 
                 )
@@ -143,7 +143,66 @@ spec = do
                                 Assign y (Plus (VarExp y) (ConstExp (IntConst 1)))
                             ],
                             Ret y]
-            in typeInf p `shouldSatisfy` (\r -> case r of
+            in typeInf (Prog [] p) `shouldSatisfy` (\r -> case r of
+                Left err -> True
+                Right _  -> False 
+                )
+
+        {-
+        // SIMP1 (the notes, Memory Management)
+        func plus1 (x:int) int {
+            y = x + 1;
+            return y;
+        }
+        z = plus1(0);
+        return z;
+        -}
+        it "typeinf SIMP1: plus1 should have type int -> int" $
+            let plus1 = FuncDecl (Var "plus1") (Var "x") IntTy IntTy
+                            [ Assign (Var "y") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))
+                            , Ret (Var "y") ]
+                prog  = Prog [plus1] [ Assign (Var "z") (CallExp (Var "plus1") (ConstExp (IntConst 0)))
+                                     , Ret (Var "z") ]
+            in case typeInf prog of
+                { Left err    -> expectationFailure err
+                ; Right env   -> do
+                    DM.lookup (Var "plus1") env `shouldBe` Just (FunTy IntTy IntTy)
+                    DM.lookup (Var "x") env     `shouldBe` Just IntTy
+                    DM.lookup (Var "y") env     `shouldBe` Just IntTy
+                    DM.lookup (Var "z") env     `shouldBe` Just IntTy
+                }
+
+        {-
+        func plus1 (x:int) int { y = x + 1; return y; }
+        z = plus1(true); // error: true : bool but plus1 expects an int
+        return z;
+        -}
+        it "typeinf should fail when the call's argument type mismatches the formal parameter type" $
+            let plus1 = FuncDecl (Var "plus1") (Var "x") IntTy IntTy
+                            [ Assign (Var "y") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))
+                            , Ret (Var "y") ]
+                prog  = Prog [plus1] [ Assign (Var "z") (CallExp (Var "plus1") (ConstExp (BoolConst True)))
+                                     , Ret (Var "z") ]
+            in typeInf prog `shouldSatisfy` (\r -> case r of
+                Left err -> True
+                Right _  -> False 
+                )
+
+        {-
+        func f (x:int) bool {
+            y = x + 1;
+            return y; // error: y : int but f's declared return type is bool
+        }
+        z = f(1);
+        return z;
+        -}
+        it "typeinf should fail when the returned value type mismatches the declared return type" $
+            let f     = FuncDecl (Var "f") (Var "x") IntTy BoolTy
+                            [ Assign (Var "y") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))
+                            , Ret (Var "y") ]
+                prog  = Prog [f] [ Assign (Var "z") (CallExp (Var "f") (ConstExp (IntConst 1)))
+                                 , Ret (Var "z") ]
+            in typeInf prog `shouldSatisfy` (\r -> case r of
                 Left err -> True
                 Right _  -> False 
                 )

@@ -83,4 +83,37 @@ spec = do
                     (16,IRet)]
             in case runState (cogen input) st of 
                 { (instrs, st) -> instrs `shouldBe` expected
+                }
+
+        {-
+        // SIMP1 (the notes, Memory Management)
+        func plus1 (x:int) int {
+            y = x + 1;
+            return y;
+        }
+        z = plus1(0);
+        return z;
+        -}
+
+        it "test maximal munch: func plus1 (x:int) int { y = x + 1; return y; } z = plus1(0); return z" $
+            let st = StateInfo 1 "var" 1
+                plus1 = FuncDecl (Var "plus1") (Var "x") IntTy IntTy
+                            [ Assign (Var "y") (Plus (VarExp (Var "x")) (ConstExp (IntConst 1)))
+                            , Ret (Var "y") ]
+                stmt1 = Assign (Var "z") (CallExp (Var "plus1") (ConstExp (IntConst 0)))
+                stmt2 = Ret (Var "z")
+                input = Prog [plus1] [stmt1, stmt2]
+                expected = [
+                    (1,IBegin (AVar "plus1") (AVar "x")), 
+                    (2,IMove (Temp (AVar "var_1")) (Temp (AVar "x"))), 
+                    (3,IMove (Temp (AVar "var_2")) (IntLit 1)), 
+                    (4,IPlus (Temp (AVar "y")) (Temp (AVar "var_1")) (Temp (AVar "var_2"))), 
+                    (5,IMove (Regstr "_r_ret") (Temp (AVar "y"))), 
+                    (6,IRet), 
+                    (7,IMove (Temp (AVar "var_3")) (IntLit 0)), 
+                    (8,ICall (Temp (AVar "z")) (AVar "plus1") (Temp (AVar "var_3"))), 
+                    (9,IMove (Regstr "_r_ret") (Temp (AVar "z"))), 
+                    (10,IRet)]
+            in case runState (cogen input) st of 
+                { (instrs, st) -> instrs `shouldBe` expected
                 } 
