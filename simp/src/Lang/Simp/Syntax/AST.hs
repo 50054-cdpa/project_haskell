@@ -35,6 +35,7 @@ data Const = IntConst Int   -- ^ The constructor for an integer constant
     | BoolConst Bool        -- ^ The constructor for a boolean constant
     deriving (Show, Eq)
 
+
 -- Lab 4 Task 1.1
 -- | The Type data type 
 -- (Type) T ::= int | bool | T -> T 

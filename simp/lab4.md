@@ -74,7 +74,7 @@ Extend the lexer and the parser so that programs of the extended grammar can be 
 
 ### Sub Task 1.1 - AST extension
 
-In `src/Lang/Simp/Syntax/AST.hs` (sites `Lab 4 Task 1.1`) add the function application expression to `Exp`, and the new `Type`, `FuncDecl` and `Program` data types.
+In `src/Lang/Simp/Syntax/AST.hs` (sites `Lab 4 Task 1.1`) we add the function application expression to `Exp`, and the new `Type`, `FuncDecl` and `Program` data types. (We've done this in the template for you, hence there is no change required here.)
 
 ```haskell
 data Exp = ... 
@@ -109,8 +109,8 @@ data Program = Prog
 
 In `src/Lang/Simp/Syntax/Lexer.hs` (sites `Lab 4 Task 1.2`) extend the token set with the `:` symbol and the `func`, `int` and `bool` keywords:
 
-* add the constructors `Colon`, `FuncKW`, `IntTyKW` and `BoolTyKW` to `LToken` and to `srcLoc`;
-* write the lexers, following the pattern of the existing keyword lexers, e.g.
+* we've added the constructors `Colon`, `FuncKW`, `IntTyKW` and `BoolTyKW` to `LToken` and to `srcLoc`;
+* your task is to write the lexers, following the pattern of the existing keyword lexers, e.g.
 
 ```haskell
 lColon :: Parser LEnv LToken
@@ -179,6 +179,7 @@ pAppExp = attempt $ do
 ```
 
 Without `attempt`, an expression such as `x = y;` fails the whole parse: `catchError` does not backtrack once tokens have been consumed.
+However the above is just a stub. **It might need to be completely rewritten depending on how the left-recursion of `pExp` was eliminated in the Lab 1 Sub Task 1.2.**.
 
 * add the token parsers `pFuncKW`, `pColon`, `pIntTyKW` and `pBoolTyKW` following the existing pattern.
 
@@ -206,16 +207,16 @@ Extend the Hindley/Milner style type inference in `src/Lang/Simp/Semantics/TypeI
 
 ### Sub Task 2.1 - Extended type with function types
 
-Inference works on the `ExType` extended type domain. Add a function type constructor to it (site `Lab 4 Task 2.1`):
+Inference works on the `ExType` extended type domain. We've added a function type constructor to it (site `Lab 4 Task 2.1`):
 
 ```haskell
 data ExType = MonoType Type | TypeVar String 
     | ExFunTy ExType ExType   -- ^ function type for type inference, e.g. in (tApp)
 ```
 
-and extend every function that pattern matches on `ExType`:
+Your task is to extend every function that pattern matches on `ExType`:
 
-* `getTVars`/`exTypeVars` (site `Lab 4 Task 2.1`) must collect the variables of both components;
+* `getTVars`/`exTypeVars` (site `Lab 4 Task 2.1`) must collect the variables of both components (this is already done);
 * the `applySubst` instance of `ExType` (inside the `Lab 2 Task 2.1` site) must recurse into `ExFunTy` (apply the substitution to both components);
 * `mgu` (inside the `Lab 2 Task 2.2` site) needs a case for two function types - unify the parameter types, apply the resulting substitution, then unify the return types and compose the two unifiers.
 
@@ -274,7 +275,7 @@ cabal test --test-options="-m Lang.Simp.Semantics.TypeInfSpec"
 
 ### Sub Task 3.1 - Extended Pseudo Assembly
 
-In `src/Lang/Simp/IR/PseudoAssembly.hs` (sites `Lab 4 Task 3.1`) add the two new instructions of the notes' extended PA:
+In `src/Lang/Simp/IR/PseudoAssembly.hs` (sites `Lab 4 Task 3.1`), we've added the two new instructions of the notes' extended PA:
 
 ```
 (Instruction) i ::= ... | begin f d | d <- call f s
@@ -286,7 +287,7 @@ data Instr = ...
     | ICall Opr AVar Opr   -- ^ d <- call f s, f is a function name
 ```
 
-Think about `allVars` (site `Lab 4 Task 3.1`): the data-flow, SSA and liveness analyses resolve the operands of the instructions they are given. For `IBegin` report the formal argument (it is *defined* in a stack frame, its name must be a known variable); for `ICall` report the destination and the source but *not* the function name (it is not a temp variable). Without these cases the analyses of a program with calls treat names as undefined or drop them.
+Think about `allVars` (site `Lab 4 Task 3.1`, which is also already provided.): the data-flow, SSA and liveness analyses resolve the operands of the instructions they are given. For `IBegin` report the formal argument (it is *defined* in a stack frame, its name must be a known variable); for `ICall` report the destination and the source but *not* the function name (it is not a temp variable). Without these cases the analyses of a program with calls treat names as undefined or drop them.
 
 ### Sub Task 3.2 - Code generation for declarations (m2FuncDecl)
 
@@ -341,7 +342,7 @@ cabal test --test-options="-m Lang.Simp.IR"
 
 ### Sub Task 4.1 - The memory model
 
-Rewrite the state of the interpreter along the machine model of the notes (sites `Lab 4 Task 4.1`):
+We've rewritten the state of the interpreter along the machine model of the notes (sites `Lab 4 Task 4.1`):
 
 ```
 (PA Stack Frame)            L  ⊆ (t × c)
@@ -433,7 +434,7 @@ Extend `src/Lang/Simp/Interpreter/SimpInt.hs` with the rules of the notes' exten
 
 ### Sub Task 5.1 - Function environment and environment stack
 
-Add the environments (site `Lab 4 Task 5.1`)
+We've added the environments (site `Lab 4 Task 5.1`)
 
 ```haskell
 type DeltaStack = [Delta]                        -- Δ̄, the head is current

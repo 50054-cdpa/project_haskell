@@ -30,7 +30,7 @@ naiveFP f a = do
 
 
 instance Ord a => CompleteLattice (DS.Set a) where 
-    sqSubsetEq = DS.isSubsetOf
+    sqSubsetEq = DS.isSubsetOf 
     lub = DS.union
          
 
